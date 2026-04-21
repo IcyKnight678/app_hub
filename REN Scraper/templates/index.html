@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REN Scraper</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f4f7f9;
+            color: #333;
+        }
+        .container {
+            background: #ffffff;
+            padding: 2rem 3rem;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            width: 100%;
+            max-width: 450px;
+        }
+        h1 {
+            color: #1a237e;
+            margin-bottom: 1.5rem;
+            font-size: 2rem;
+        }
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            text-align: left;
+        }
+        label {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #555;
+        }
+        input[type="number"] {
+            padding: 0.75rem;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #3f51b5;
+            box-shadow: 0 0 0 3px rgba(63, 81, 181, 0.2);
+        }
+        button {
+            padding: 0.85rem;
+            border: none;
+            border-radius: 8px;
+            background-color: #3f51b5;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.2s;
+        }
+        button:hover {
+            background-color: #303f9f;
+            transform: translateY(-2px);
+        }
+        .loader {
+            display: none;
+            margin-top: 1.5rem;
+            font-size: 0.9rem;
+            color: #555;
+        }
+        .loader.visible {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>REN Scraper</h1>
+        <form id="ren-form" action="/process" method="POST">
+            <div class="form-group">
+                <label for="start_ren">Start REN:</label>
+                <input type="number" id="start_ren" name="start_ren" placeholder="e.g., 10000" required>
+            </div>
+            <div class="form-group">
+                <label for="end_ren">End REN:</label>
+                <input type="number" id="end_ren" name="end_ren" placeholder="e.g., 10100" required>
+            </div>
+            <button type="submit">Start Scraping & Download Excel</button>
+        </form>
+        <div id="loader" class="loader">
+            <p>Processing your request... This may take a few minutes depending on the range. Please wait for the download to start.</p>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('ren-form').addEventListener('submit', function() {
+            document.getElementById('loader').classList.add('visible');
+        });
+    </script>
+</body>
+</html>

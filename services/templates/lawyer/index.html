@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Lawyer Scraper</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+</head>
+<body>
+    <div class="container mt-5">
+        <h1 class="text-center">Lawyer Scraper</h1>
+        <div class="card mt-4">
+            <div class="card-body">
+                <form id="scrape-form">
+                    <div class="form-group">
+                        <label for="state">Select State</label>
+                        <select class="form-control" id="state" name="state">
+                            {% for state in states %}
+                                <option value="{{ state }}">{{ state }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Scrape Lawyers</button>
+                </form>
+                <div id="results" class="mt-4"></div>
+                <button id="download-btn" class="btn btn-success mt-3" style="display: none;">Download as Excel</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        document.getElementById('scrape-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const state = document.getElementById('state').value;
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<p>Scraping... this may take a moment.</p>';
+
+            fetch('/lawyer/scrape', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `state=${state}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    resultsDiv.innerHTML = `<p class="text-danger">Error: ${data.error}</p>`;
+                    return;
+                }
+                let table = '<table class="table table-bordered"><thead><tr><th>Name</th><th>Firm</th><th>Email</th></tr></thead><tbody>';
+                data.forEach(lawyer => {
+                    table += `<tr><td>${lawyer.Name}</td><td>${lawyer.Firm}</td><td>${lawyer.Email}</td></tr>`;
+                });
+                table += '</tbody></table>';
+                resultsDiv.innerHTML = table;
+                document.getElementById('download-btn').style.display = 'block';
+                document.getElementById('download-btn').onclick = function() {
+                    fetch('/lawyer/download', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ data: data, state: state })
+                    })
+                    .then(response => response.blob())
+                    .then(blob => {
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.style.display = 'none';
+                        a.href = url;
+                        a.download = `Lawyer_${state}.xlsx`;
+                        document.body.appendChild(a);
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                    });
+                };
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Distribution
+dist/
+build/
+*.egg-info/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment variables
+.env
+
+# Logs
+app.log
+*.log
+
+# Flask sessions
+flask_session/
+
+# Uploaded files (user uploads)
+uploaded_files/
+uploads/
+
+# Generated/processed output
+output/
+processed/
+generated_documents.zip
+t3_generated_temp/
+t3_uploaded_temp/
+
+# Word templates generated output
+word_template/Generated Documents/
+word_template/__pycache__/
+word_template/script_output.txt
+
+# Captcha images (runtime generated)
+**/captcha_image/
+
+# Lock files
+*.~lock*
+
+# Data files (scraped/generated xlsx, csv)
+Bursa/*.xlsx
+**/bursa_data*.xlsx
+
+# Cursiv reader uploads and temp files
+Cursiv reader/files/
+Cursiv reader/uploads/
+Cursiv reader/venv/
+Cursiv reader/Untitled.png
+
+# OA - Vicky samples
+OA - Vicky/
+
+# Direktori KPKT scraped assets
+Direktori KPKT_files/
+
+# HRDC uploaded files and temp
+HRDC/uploaded_files/
+HRDC/t3_uploaded_temp/
+HRDC/__pycache__/
+HRDC/app.log
+HRDC/info.txt
+
+# REN Scraper output and venv
+REN Scraper/output/
+REN Scraper/venv/
+
+# REN_Firm uploads and venv
+REN_Firm/uploads/
+REN_Firm/venv/
+
+# Bovaep uploads, output, venv
+Bovaep/BOVAEPCheck/uploads/
+Bovaep/BOVAEPCheck/output/
+Bovaep/BOVAEPCheck/venv/
+
+# Lawyers venv
+Lawyers/Lawyer_Firm/venv/
+
+# Static HRDC
+static/hrdc/
+
+# Sub captcha
+Sub/

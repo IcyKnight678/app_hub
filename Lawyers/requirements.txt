@@ -1,0 +1,6 @@
+Flask
+pandas
+playwright
+beautifulsoup4
+openpyxl
+xlsxwriter

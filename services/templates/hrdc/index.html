@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Document Generator</title>
+    <link rel="stylesheet" href="{{ url_for('hrdc.static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Document Generator</h1>
+
+        <div class="view-selector">
+            <label><input type="radio" name="documentType" value="jd14" id="jd14Mode" checked> JD14 Document</label>
+            <label><input type="radio" name="documentType" value="t3" id="t3Mode"> T3 Document</label>
+        </div>
+
+        <input type="file" id="excelFile" accept=".xlsx, .xls">
+        <button id="uploadButton">Upload File</button>
+        <button id="removeButton" disabled>Remove File</button>
+        <button id="checkButton" disabled style="display: none;">Check</button> <!-- New Check button -->
+        <button id="generateButton" disabled>Generate Documents</button>
+        <a id="downloadLink" style="display: none;">Download Documents</a>
+        <div id="progressBarContainer" style="display: none;">
+            <div id="progressBar"></div>
+        </div>
+        <p id="status"></p>
+        <p id="errorMessage" class="error-message" style="display: none;"></p>
+    </div>
+
+    <script src="{{ url_for('hrdc.static', filename='script.js') }}"></script>
+</body>
+</html>

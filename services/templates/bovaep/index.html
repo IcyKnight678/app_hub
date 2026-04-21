@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BOVAEP</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+        form {
+            display: flex;
+            flex-direction: column;
+        }
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #555;
+        }
+        input[type="file"] {
+            border: 1px solid #ccc;
+            padding: 0.5rem;
+            border-radius: 4px;
+            width: 100%;
+        }
+        .radio-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 0.5rem;
+        }
+        input[type="radio"] {
+            margin-right: 0.5rem;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .loader {
+            display: none;
+            text-align: center;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>BOVAEP Data</h1>
+        <form id="upload-form" action="/bovaep/process" method="post" enctype="multipart/form-data">
+            <div class="form-group">
+                <label>Search Type</label>
+                <div class="radio-group">
+                    <label for="member">
+                        <input type="radio" id="member" name="search_type" value="member" checked> Member
+                    </label>
+                    <label for="negotiator">
+                        <input type="radio" id="negotiator" name="search_type" value="negotiator"> Negotiator
+                    </label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="excel_file">Upload Excel File</label>
+                <input type="file" id="excel_file" name="excel_file" accept=".xlsx" required>
+            </div>
+            <button type="submit">Start Processing</button>
+        </form>
+        <div id="loader" class="loader">
+            <p>Processing... Please wait. This may take a few minutes.</p>
+            <img src="https://i.gifer.com/ZKZg.gif" alt="Loading..." width="50">
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('upload-form').addEventListener('submit', function(event) {
+            event.preventDefault(); // Prevent default form submission
+
+            document.getElementById('loader').style.display = 'block';
+            const button = document.querySelector('button');
+            button.disabled = true;
+            button.style.backgroundColor = '#ccc';
+
+            const formData = new FormData(this);
+
+            fetch('/bovaep/process', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (response.ok) {
+                    // Get filename from content-disposition header
+                    const disposition = response.headers.get('content-disposition');
+                    let filename = 'updated_data.xlsx'; // default filename
+                    if (disposition && disposition.indexOf('attachment') !== -1) {
+                        const filenameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/;
+                        const matches = filenameRegex.exec(disposition);
+                        if (matches != null && matches[1]) { 
+                            filename = matches[1].replace(/['"]/g, '');
+                        }
+                    }
+                    return response.blob().then(blob => ({ blob, filename }));
+                } else {
+                    throw new Error('Network response was not ok.');
+                }
+            })
+            .then(({ blob, filename }) => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                // Reset the form and loader
+                document.getElementById('loader').style.display = 'none';
+                button.disabled = false;
+                button.style.backgroundColor = '#007bff';
+                document.getElementById('upload-form').reset();
+            })
+            .catch(error => {
+                console.error('There has been a problem with your fetch operation:', error);
+                alert('An error occurred while processing the file.');
+                // Reset the form and loader
+                document.getElementById('loader').style.display = 'none';
+                button.disabled = false;
+                button.style.backgroundColor = '#007bff';
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bursa Malaysia Scraper</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+        #scraper-form {
+            border: 1px solid #ccc;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        #loader {
+            display: none;
+            margin-top: 20px;
+        }
+        #download-section {
+            display: none;
+            margin-top: 20px;
+        }
+        #download-btn {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <h1>Bursa Malaysia Scraper</h1>
+    <form id="scraper-form" action="/bursa/scrape" method="post">
+        <label for="market">Select Market:</label>
+        <select name="market" id="market">
+            <option value="main_market">Main Market</option>
+            <option value="ace_market">ACE Market</option>
+            <option value="leap_market">LEAP Market</option>
+        </select>
+        <br><br>
+        <label for="range_start">Company Range Start:</label>
+        <input type="number" id="range_start" name="range_start" min="1" placeholder="e.g., 1">
+        <label for="range_end">End:</label>
+        <input type="number" id="range_end" name="range_end" min="1" placeholder="e.g., 300">
+        <br><br>
+        <label for="linkedin_profiles">Number of LinkedIn Profiles:</label>
+        <input type="number" id="linkedin_profiles" name="linkedin_profiles" min="1" placeholder="Default: 3">
+        <br><br>
+        <label for="linkedin_query">LinkedIn Search Terms (one per line):</label><br>
+        <textarea id="linkedin_query" name="linkedin_query" rows="4" cols="50" placeholder="human resources&#10;learning&#10;development"></textarea>
+        <br><br>
+        <input type="submit" value="Scrape Data">
+    </form>
+
+    <div id="loader">Scraping in progress... Please wait.</div>
+    <div id="download-section">
+        <a id="download-btn" href="#" download>Download Excel File</a>
+    </div>
+
+    <script>
+        document.getElementById('scraper-form').addEventListener('submit', function(event) {
+            event.preventDefault();
+
+            const form = event.target;
+            const formData = new FormData(form);
+            const loader = document.getElementById('loader');
+            const downloadSection = document.getElementById('download-section');
+            const downloadBtn = document.getElementById('download-btn');
+
+            loader.style.display = 'block';
+            downloadSection.style.display = 'none';
+
+            fetch(form.action, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                loader.style.display = 'none';
+                if (data.download_url) {
+                    downloadBtn.href = data.download_url;
+                    downloadSection.style.display = 'block';
+                } else {
+                    alert('Error: ' + (data.error || 'Unknown error occurred.'));
+                }
+            })
+            .catch(error => {
+                loader.style.display = 'none';
+                alert('An error occurred while scraping the data.');
+                console.error('Error:', error);
+            });
+        });
+    </script>
+</body>
+</html>

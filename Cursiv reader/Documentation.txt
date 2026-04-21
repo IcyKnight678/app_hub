@@ -1,0 +1,3 @@
+cd "Cursiv reader"
+source venv/bin/activate
+cd cursiv_reader

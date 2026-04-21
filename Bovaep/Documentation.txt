@@ -1,0 +1,3 @@
+cd Bovaep/BOVAEPCheck
+source venv/bin/activate
+port 5001

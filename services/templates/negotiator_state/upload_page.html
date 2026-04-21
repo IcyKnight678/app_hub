@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Negotiator State Processor</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+</head>
+<body>
+    <div class="container mt-5">
+        <h1 class="text-center">Upload Negotiator Data File</h1>
+        <p class="text-center text-muted">Upload an Excel file with a 'Firm' column to determine the state for each entry.</p>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} mt-3">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="card mt-4">
+            <div class="card-body">
+                <form action="{{ url_for('negotiator_state.upload_and_process_file') }}" method="post" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label for="excel_file">Select Excel File (.xlsx)</label>
+                        <input type="file" class="form-control-file" id="excel_file" name="excel_file" accept=".xlsx" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="process-button">
+                        <span id="button-text">Upload and Process</span>
+                        <span id="loading-spinner" class="spinner-border spinner-border-sm" role="status" aria-hidden="true" style="display: none;"></span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.querySelector('form').addEventListener('submit', function() {
+            var button = document.getElementById('process-button');
+            var buttonText = document.getElementById('button-text');
+            var spinner = document.getElementById('loading-spinner');
+
+            // Disable the button to prevent multiple submissions
+            button.disabled = true;
+            
+            // Change button text and show spinner
+            buttonText.textContent = 'Processing...';
+            spinner.style.display = 'inline-block';
+        });
+    </script>
+
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.3/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Multiple Documents for RAG Agent</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f4f5f7;
+        }
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            text-align: left; /* Changed to left for better form alignment */
+            width: 90%;
+            max-width: 500px;
+        }
+        h1 {
+            color: #333;
+            text-align: center; /* Center the heading */
+        }
+        p {
+            text-align: center; /* Center the paragraph */
+            margin-bottom: 2rem;
+        }
+        label {
+            display: block;
+            margin-bottom: .5rem;
+            color: #555;
+            font-weight: bold;
+        }
+        input[type="file"] {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 1rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box; /* Ensures padding doesn't affect width */
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background-color 0.3s;
+            width: 100%; /* Make button full width */
+            margin-top: 1rem;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #a0cffc;
+            cursor: not-allowed;
+        }
+        #messageBox {
+            margin-top: 1rem;
+            padding: 10px;
+            border-radius: 5px;
+            display: none; /* Hidden by default */
+            color: white;
+            text-align: center;
+        }
+        .success {
+            background-color: #28a745; /* Green */
+        }
+        .error {
+            background-color: #dc3545; /* Red */
+        }
+        .info {
+            background-color: #007bff; /* Blue for info */
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Upload Documents for RAG Agent</h1>
+        <p>Select one or more files to add or update in the knowledge base.</p>
+
+        <form id="uploadForm">
+
+            <label for="fileInput">Files</label>
+            <!-- Added the 'multiple' attribute to allow multi-file selection -->
+            <input type="file" name="file" id="fileInput" required multiple>
+
+            <button type="submit" id="uploadButton">Upload Files</button>
+        </form>
+        <div id="messageBox"></div>
+    </div>
+
+    <script>
+        // Set your n8n production webhook URL here
+        const N8N_WEBHOOK_URL = 'https://n8n.srv924610.hstgr.cloud/webhook/upload-document-hrdc';
+
+        const uploadForm = document.getElementById('uploadForm');
+        const fileInput = document.getElementById('fileInput');
+        const uploadButton = document.getElementById('uploadButton');
+        const messageBox = document.getElementById('messageBox');
+
+        // Intercept the form submission
+        uploadForm.addEventListener('submit', async function(event) {
+            event.preventDefault(); // Prevent default form submission
+
+            if (fileInput.files.length === 0) {
+                showMessage('Please select at least one file.', 'error');
+                return;
+            }
+
+            const files = fileInput.files;
+            let successCount = 0;
+            let errorCount = 0;
+            
+            // Disable button during upload
+            uploadButton.disabled = true;
+            uploadButton.textContent = 'Uploading...';
+
+            // Show initial uploading message
+            showMessage(`Uploading ${files.length} file(s)...`, 'info');
+
+            // Process each file sequentially
+            for (const file of files) {
+                const documentId = file.name;
+                const urlWithParams = `${N8N_WEBHOOK_URL}?documentId=${encodeURIComponent(documentId)}`;
+
+                try {
+                    // Send the raw file data in the body of the request
+                    const response = await fetch(urlWithParams, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': file.type || 'application/octet-stream' // Fallback content-type
+                        },
+                        body: file // The body is the file itself
+                    });
+
+                    if (response.ok) {
+                        successCount++;
+                    } else {
+                        // Capture error details if possible
+                        const errorData = await response.text();
+                        console.error(`Failed to upload ${documentId}: ${errorData}`);
+                        errorCount++;
+                    }
+                } catch (error) {
+                    console.error(`An error occurred while uploading ${documentId}: ${error.message}`);
+                    errorCount++;
+                }
+            }
+            
+            // Re-enable button
+            uploadButton.disabled = false;
+            uploadButton.textContent = 'Upload Files';
+
+            // Display final summary message
+            if (errorCount === 0) {
+                showMessage(`${successCount} file(s) processed successfully!`, 'success');
+                uploadForm.reset();
+            } else {
+                let finalMessage = `${successCount} file(s) uploaded successfully. `;
+                finalMessage += `${errorCount} file(s) failed to upload. Check console for details.`;
+                showMessage(finalMessage, 'error');
+            }
+        });
+
+        function showMessage(message, type) {
+            messageBox.textContent = message;
+            messageBox.className = type;
+            messageBox.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

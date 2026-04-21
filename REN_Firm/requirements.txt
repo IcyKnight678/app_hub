@@ -1,0 +1,8 @@
+pandas
+asyncio
+flask
+playwright
+openpyxl
+beautifulsoup4
+lxml
+playwright-stealth

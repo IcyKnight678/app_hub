@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cursive Reader</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+</head>
+
+<body>
+    <div class="container mt-5">
+        <h1 class="text-center">Cursive Reader</h1>
+        <p class="text-center text-muted">Extract feedback data and generate evaluation summaries</p>
+
+        <!-- Step 1: Extract Data -->
+        <div class="card mt-4">
+            <div class="card-header bg-primary text-white">
+                <strong>Step 1:</strong> Extract Data from PDFs
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Upload feedback forms and participant list to extract data into Excel.</p>
+                <form action="/cursive_reader/upload" method="post" enctype="multipart/form-data">
+
+                    <div class="form-group">
+                        <label for="feedback_files"><strong>Feedback Forms</strong> <span
+                                class="text-danger">*</span></label>
+                        <p class="text-muted small mb-2">Upload the scanned feedback forms (PDF files)</p>
+                        <input type="file" class="form-control-file" id="feedback_files" name="feedback_files[]"
+                            accept=".png,.jpg,.jpeg,.pdf" multiple required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="participant_list"><strong>Participant List</strong> <span
+                                class="text-danger">*</span></label>
+                        <p class="text-muted small mb-2">Upload the participant list PDF with course details</p>
+                        <input type="file" class="form-control-file" id="participant_list" name="participant_list"
+                            accept=".pdf" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Extract to Excel</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Step 2: Generate Word Documents -->
+        <div class="card mt-4">
+            <div class="card-header bg-success text-white">
+                <strong>Step 2:</strong> Generate Word Documents
+            </div>
+            <div class="card-body">
+                <p class="text-muted">After verifying the Excel file, upload it to generate Word documents.</p>
+                <form action="/cursive_reader/generate_docs" method="post" enctype="multipart/form-data">
+
+                    <div class="form-group">
+                        <label for="excel_file"><strong>Verified Excel File</strong> <span
+                                class="text-danger">*</span></label>
+                        <p class="text-muted small mb-2">Upload the verified/edited Excel file from Step 1</p>
+                        <input type="file" class="form-control-file" id="excel_file" name="excel_file" accept=".xlsx"
+                            required>
+                    </div>
+
+                    <button type="submit" class="btn btn-success">Generate Word Documents</button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</body>
+
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lawyer Directory Scraper</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; line-height: 1.6; color: #333; max-width: 800px; margin: 2rem auto; padding: 0 1rem; background-color: #f4f4f9; }
+        h1 { color: #2c3e50; text-align: center; }
+        .container { background-color: #fff; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }
+        .form-group { margin-bottom: 1.5rem; }
+        label { font-weight: bold; display: block; margin-bottom: 0.5rem; }
+        .aop-list { border: 1px solid #ccc; border-radius: 5px; padding: 1rem; height: 300px; overflow-y: auto; }
+        .aop-item { display: block; margin-bottom: 0.5rem; }
+        .controls { margin-bottom: 1rem; display: flex; gap: 10px; }
+        .btn { padding: 0.75rem 1.5rem; border: none; border-radius: 5px; color: #fff; font-size: 16px; cursor: pointer; transition: background-color 0.2s; }
+        .btn-primary { background-color: #007bff; }
+        .btn-primary:hover { background-color: #0056b3; }
+        .btn-secondary { background-color: #6c757d; }
+        .btn-secondary:hover { background-color: #545b62; }
+        #loading { text-align: center; font-size: 1.2rem; font-weight: bold; color: #d9534f; display: none; margin-top: 1.5rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Lawyer Directory Scraper</h1>
+        {% if aop_options %}
+        <form action="/scrape" method="POST" id="scrape-form">
+            <div class="form-group">
+                <label for="aop-list">Select Area(s) of Practice:</label>
+                <div class="controls">
+                    <button type="button" class="btn btn-secondary" onclick="toggleSelectAll(true)">Select All</button>
+                    <button type="button" class="btn btn-secondary" onclick="toggleSelectAll(false)">Deselect All</button>
+                </div>
+                <div class="aop-list" id="aop-list">
+                    {% for option in aop_options %}
+                    <label class="aop-item">
+                        <input type="checkbox" name="aop" value="{{ option.value }}"> {{ option.text }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Start Scraping and Download Excel</button>
+        </form>
+        <div id="loading">
+            <p>Scraping in progress... This may take several minutes. Please do not close this window.</p>
+        </div>
+        {% else %}
+        <p style="color: red; text-align: center;">Could not fetch the "Areas of Practice" options from the website. The site may be down or has changed its structure.</p>
+        {% endif %}
+    </div>
+
+    <script>
+        function toggleSelectAll(selectAll) {
+            const checkboxes = document.querySelectorAll('#aop-list input[type="checkbox"]');
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = selectAll;
+            });
+        }
+
+        document.getElementById('scrape-form').addEventListener('submit', function() {
+            // Check if at least one checkbox is checked
+            const checked = document.querySelectorAll('input[name="aop"]:checked').length;
+            if (checked === 0) {
+                alert('Please select at least one Area of Practice.');
+                event.preventDefault(); // Stop form submission
+                return;
+            }
+            
+            // Show loading message
+            document.getElementById('loading').style.display = 'block';
+            
+            // Disable the submit button to prevent multiple submissions
+            const submitButton = this.querySelector('button[type="submit"]');
+            submitButton.disabled = true;
+            submitButton.textContent = 'Scraping...';
+        });
+    </script>
+</body>
+</html>
