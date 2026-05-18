@@ -1,12 +1,13 @@
 from flask import Flask, request, render_template, jsonify, send_file
 import os
-import google.generativeai as genai
+from openai import OpenAI
 from dotenv import load_dotenv
 from PIL import Image
 from pdf2image import convert_from_path
 import io
 import pandas as pd
 import json
+import base64
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 app = Flask(__name__)
@@ -24,17 +25,42 @@ if not os.path.exists(UPLOAD_FOLDER):
     os.makedirs(UPLOAD_FOLDER)
 
 load_dotenv()
-genai.configure(api_key=os.environ.get("GOOGLE_API_KEY"))
+OPENROUTER_API_KEY = os.environ.get("OPEN_ROUTER_API_KEY")
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+
+def get_openrouter_client():
+    return OpenAI(base_url=OPENROUTER_BASE_URL, api_key=OPENROUTER_API_KEY, default_headers={"HTTP-Referer": "https://excelapps.my", "X-Title": "Excel Apps"})
+
+def image_to_base64(image):
+    buf = io.BytesIO()
+    image.save(buf, format='PNG')
+    return base64.b64encode(buf.getvalue()).decode('utf-8')
+
+def call_openrouter_vision(client, prompt, image):
+    b64_img = image_to_base64(image)
+    response = client.chat.completions.create(
+        model="google/gemini-2.5-flash",
+        messages=[
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64_img}"}}
+                ]
+            }
+        ]
+    )
+    return response.choices[0].message.content
 
 @app.route('/')
 def index():
     return render_template('index.html')
 
-def process_image(image, model, prompt, file_filename, page_num, total_pages):
+def process_image(image, client, prompt, file_filename, page_num, total_pages):
     try:
         print(f"  Processing page {page_num}/{total_pages} for file {file_filename}")
-        response = model.generate_content([prompt, image])
-        json_response_text = response.text.strip().replace('```json', '').replace('```', '')
+        response_text = call_openrouter_vision(client, prompt, image)
+        json_response_text = response_text.strip().replace('```json', '').replace('```', '')
         data = json.loads(json_response_text)
         return data
     except json.JSONDecodeError:
@@ -58,7 +84,7 @@ def upload_file():
     filepaths_to_delete = []
     
     try:
-        model = genai.GenerativeModel('gemini-2.5-flash')
+        client = get_openrouter_client()
         prompt = """
 Analyze the provided image(s) of feedback forms. For each participant's feedback, extract the information and structure it as a JSON object. Return a JSON array where each object represents a participant.
 
@@ -107,7 +133,7 @@ For the rating questions, please provide a number from 1 to 5. If a field is emp
                     continue
 
                 for j, image in enumerate(images):
-                    future = executor.submit(process_image, image, model, prompt, file.filename, j + 1, len(images))
+                    future = executor.submit(process_image, image, client, prompt, file.filename, j + 1, len(images))
                     futures.append(future)
 
             for future in futures:

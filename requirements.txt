@@ -2,7 +2,7 @@ playwright
 openpyxl
 Flask
 Flask[async]
-google-generativeai
+openai
 python-dotenv
 Pillow
 pdf2image

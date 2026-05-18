@@ -1,12 +1,13 @@
 from flask import Blueprint, request, render_template, jsonify, send_file
 import os
-import google.generativeai as genai
+from openai import OpenAI
 from dotenv import load_dotenv
 from PIL import Image
 from pdf2image import convert_from_path
 import io
 import pandas as pd
 import json
+import base64
 import re
 import zipfile
 import shutil
@@ -27,7 +28,32 @@ ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'pdf'}
 DEFAULT_TEMPLATE_PATH = os.path.join(os.path.dirname(__file__), '..', 'Cursiv reader', 'files', 'CursiveTemp.docx')
 
 load_dotenv()
-genai.configure(api_key=os.environ.get("GOOGLE_API_KEY"))
+OPENROUTER_API_KEY = os.environ.get("OPEN_ROUTER_API_KEY")
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+
+def get_openrouter_client():
+    return OpenAI(base_url=OPENROUTER_BASE_URL, api_key=OPENROUTER_API_KEY, default_headers={"HTTP-Referer": "https://excelapps.my", "X-Title": "Excel Apps"})
+
+def image_to_base64(image):
+    buf = io.BytesIO()
+    image.save(buf, format='PNG')
+    return base64.b64encode(buf.getvalue()).decode('utf-8')
+
+def call_openrouter_vision(client, prompt, image):
+    b64_img = image_to_base64(image)
+    response = client.chat.completions.create(
+        model="google/gemini-2.5-flash",
+        messages=[
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64_img}"}}
+                ]
+            }
+        ]
+    )
+    return response.choices[0].message.content
 
 def allowed_file(filename):
     return '.' in filename and \
@@ -39,12 +65,12 @@ def index():
     return render_template('cursive_reader/index.html')
 
 
-def process_feedback_image(image, model, prompt, file_filename, page_num, total_pages):
+def process_feedback_image(image, client, prompt, file_filename, page_num, total_pages):
     """Process a single feedback form image and extract data."""
     try:
         print(f"  Processing feedback page {page_num}/{total_pages} for file {file_filename}")
-        response = model.generate_content([prompt, image])
-        json_response_text = response.text.strip().replace('```json', '').replace('```', '')
+        response_text = call_openrouter_vision(client, prompt, image)
+        json_response_text = response_text.strip().replace('```json', '').replace('```', '')
         data = json.loads(json_response_text)
         return data
     except json.JSONDecodeError:
@@ -55,7 +81,7 @@ def process_feedback_image(image, model, prompt, file_filename, page_num, total_
         return None
 
 
-def extract_participant_info(pdf_path, model):
+def extract_participant_info(pdf_path, client):
     """Extract course details and participant-company mapping from participant list PDF."""
     try:
         images = convert_from_path(pdf_path)
@@ -90,8 +116,8 @@ Return ONLY valid JSON, no other text.
         
         for i, image in enumerate(images):
             print(f"  Extracting participant info from page {i+1}/{len(images)}")
-            response = model.generate_content([prompt, image])
-            json_text = response.text.strip().replace('```json', '').replace('```', '')
+            response_text = call_openrouter_vision(client, prompt, image)
+            json_text = response_text.strip().replace('```json', '').replace('```', '')
             data = json.loads(json_text)
             
             if course_info is None:
@@ -200,7 +226,7 @@ def match_feedback_to_company(feedback_data, name_to_company):
         normalized_name_to_company[normalized] = company
     
     for entry in feedback_data:
-        name = entry.get('Name', '').strip()
+        name = (entry.get('Name') or '').strip()
         normalized_feedback_name = normalize_name(name)
         
         # Try exact match with normalized name
@@ -618,7 +644,7 @@ def upload_file():
     filepaths_to_delete = []
     
     try:
-        model = genai.GenerativeModel('gemini-2.5-flash')
+        client = get_openrouter_client()
         
         # ========================================
         # Step 1: Extract participant info from participant list PDF
@@ -628,7 +654,7 @@ def upload_file():
         participant_file.save(participant_filepath)
         filepaths_to_delete.append(participant_filepath)
         
-        course_info = extract_participant_info(participant_filepath, model)
+        course_info = extract_participant_info(participant_filepath, client)
         if not course_info:
             return jsonify({"error": "Could not extract information from participant list PDF"}), 400
         
@@ -701,7 +727,7 @@ For the rating questions, please provide a number from 1 to 5. If a field is emp
                     continue
 
                 for j, image in enumerate(images):
-                    future = executor.submit(process_feedback_image, image, model, feedback_prompt, file.filename, j + 1, len(images))
+                    future = executor.submit(process_feedback_image, image, client, feedback_prompt, file.filename, j + 1, len(images))
                     futures.append(future)
 
             for future in futures:

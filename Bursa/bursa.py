@@ -9,23 +9,21 @@ import asyncio
 import logging
 from playwright.async_api import async_playwright
 from playwright_stealth import Stealth
-import google.generativeai as genai
+from openai import OpenAI
 from dotenv import load_dotenv
-from concurrent.futures import ProcessPoolExecutor # <-- Import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
 load_dotenv()
 
-gemini_api_key = os.getenv("GEMINI_API_KEY")
+OPENROUTER_API_KEY = os.getenv("OPEN_ROUTER_API_KEY")
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
-# --- SOLUTION 3: RUN GEMINI IN A SEPARATE PROCESS ---
-# This function MUST be at the top level of the module so it can be "pickled"
-# and sent to the worker process.
 def run_gemini_in_process(company_name, company_website, api_key):
     """
     A simple, synchronous function designed to be run in a separate process.
-    It initializes the Gemini client, makes one call, and returns the result.
+    It creates an OpenRouter client, makes one call, and returns the result.
     """
     if not company_website:
         return "Category not identifiable"
@@ -33,19 +31,20 @@ def run_gemini_in_process(company_name, company_website, api_key):
         return "Category not identifiable"
     
     try:
-        # Each process must configure its own instance
-        genai.configure(api_key=api_key)
-        model = genai.GenerativeModel('gemini-1.5-flash')
+        client = OpenAI(base_url=OPENROUTER_BASE_URL, api_key=api_key, default_headers={"HTTP-Referer": "https://excelapps.my", "X-Title": "Excel Apps"})
         
         prompt = f"Based on the website {company_website}, what is the primary business category of the company '{company_name}'? Respond with only the category name (e.g., Mining & Minerals, Technology, Real Estate)."
         
-        # Use the synchronous generate_content method
-        response = model.generate_content(prompt)
+        response = client.chat.completions.create(
+            model="google/gemini-2.5-flash-lite",
+            messages=[
+                {"role": "user", "content": prompt}
+            ]
+        )
         
-        return response.text.strip()
+        return response.choices[0].message.content.strip()
     except Exception as e:
-        # Log the error from within the process if possible, or just return an error string
-        print(f"Error in Gemini subprocess for {company_name}: {e}")
+        print(f"Error in OpenRouter subprocess for {company_name}: {e}")
         return "Category not identifiable"
 
 # --------------------------------------------------------
@@ -173,7 +172,7 @@ async def process_company_async(company, num_profiles, linkedin_query, executor)
         run_gemini_in_process, 
         company['Company Name'], 
         company['Company Website'],
-        gemini_api_key  # Pass the API key to the new process
+        OPENROUTER_API_KEY  # Pass the API key to the new process
     )
     # --- END CHANGE ---
 

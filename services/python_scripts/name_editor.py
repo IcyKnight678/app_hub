@@ -3,35 +3,55 @@ import asyncio
 import pandas as pd
 import random
 import string
+import base64
 from bs4 import BeautifulSoup
-import google.generativeai as genai
+from openai import OpenAI
 from dotenv import load_dotenv
 from PIL import Image
+import io
 from playwright.async_api import async_playwright
 
-# Load environment variables from .env file
 load_dotenv()
 
-# Configure the Gemini API
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-if not GEMINI_API_KEY:
-    raise ValueError("GEMINI_API_KEY not found in .env file. Please set it.")
+OPENROUTER_API_KEY = os.getenv("OPEN_ROUTER_API_KEY")
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
-genai.configure(api_key=GEMINI_API_KEY)
+if not OPENROUTER_API_KEY:
+    raise ValueError("OPEN_ROUTER_API_KEY not found in .env file. Please set it.")
+
+def get_openrouter_client():
+    return OpenAI(base_url=OPENROUTER_BASE_URL, api_key=OPENROUTER_API_KEY, default_headers={"HTTP-Referer": "https://excelapps.my", "X-Title": "Excel Apps"})
+
+def image_to_base64(image):
+    buf = io.BytesIO()
+    image.save(buf, format='PNG')
+    return base64.b64encode(buf.getvalue()).decode('utf-8')
 
 async def solve_captcha_with_gemini(image_path):
     """
-    Analyzes a CAPTCHA image using the Gemini API and returns the recognized text.
+    Analyzes a CAPTCHA image using the OpenRouter API (google/gemini-2.5-flash-lite) and returns the recognized text.
     """
     try:
-        model = genai.GenerativeModel('gemini-2.5-flash')
+        client = get_openrouter_client()
         img = Image.open(image_path)
+        b64_img = image_to_base64(img)
         prompt = "What is the text in this CAPTCHA image? Only return the text, no other words."
-        response = await model.generate_content_async([prompt, img])
-        captcha_text = response.text.strip()
+        response = client.chat.completions.create(
+            model="google/gemini-2.5-flash",
+            messages=[
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64_img}"}}
+                    ]
+                }
+            ]
+        )
+        captcha_text = response.choices[0].message.content.strip()
         return captcha_text
     except Exception as e:
-        print(f"Error solving CAPTCHA with Gemini: {e}")
+        print(f"Error solving CAPTCHA with OpenRouter: {e}")
         return None
 
 async def automate_spr_semakan(nric_number):
